@@ -1,53 +1,62 @@
-import os
+"""Split a PDF into non-overlapping chunks without changing the source."""
+
+import argparse
+from pathlib import Path
 
 from pypdf import PdfReader, PdfWriter
+from pypdf.errors import PdfReadError
 
 
-def split_pdf(input_file, split_at, save_dir):
-    reader = PdfReader(input_file)
-    total_pages = len(reader.pages)
+def split_pdf(
+    source: Path,
+    output_dir: Path,
+    *,
+    pages_per_part: int | None = None,
+    after_pages: list[int] | None = None,
+) -> list[Path]:
+    if (pages_per_part is None) == (after_pages is None):
+        raise ValueError("Укажите либо размер части, либо номера страниц для разреза.")
+    reader = PdfReader(source)
+    total = len(reader.pages)
+    if total < 1:
+        raise ValueError("В PDF нет страниц.")
+    if pages_per_part is not None:
+        if pages_per_part < 1:
+            raise ValueError("Размер части должен быть больше нуля.")
+        boundaries = list(range(pages_per_part, total, pages_per_part))
+    else:
+        boundaries = list(after_pages or [])
+        if boundaries != sorted(set(boundaries)) or any(not 1 <= page < total for page in boundaries):
+            raise ValueError(f"Номера страниц должны возрастать и быть в диапазоне 1–{total - 1}.")
 
-    start_page = 0
-
-    for i, end_page in enumerate(split_at):
+    output_dir.mkdir()
+    outputs = []
+    borders = [0, *boundaries, total]
+    for index, (start, end) in enumerate(zip(borders, borders[1:]), start=1):
+        output = output_dir / f"part_{index:03}_{start + 1}-{end}.pdf"
         writer = PdfWriter()
-
-        # В PDF страницы начинаются с 0, поэтому
-        # если пользователь пишет "21", мы берем страницы от start_page до 21.
-        # Цикл range(0, 21) возьмет индексы 0-20 (всего 21 страница).
-
-        # Проверка, чтобы не выйти за границы файла
-        actual_end = min(end_page, total_pages)
-
-        for page_num in range(start_page, actual_end):
-            writer.add_page(reader.pages[page_num])
-
-        # Формируем имя файла
-        output_filename = f"{save_dir}/part_{i + 1}_{start_page + 1}-{actual_end}.pdf"
-
-        with open(output_filename, "wb") as output_pdf:
-            writer.write(output_pdf)
-
-        print(f"Создан файл: {output_filename} (страницы {start_page + 1} - {actual_end})")
-
-        # Новая начальная страница — это конец предыдущего отрезка
-        start_page = actual_end
-
-    # (Опционально) Если остались страницы после последнего указанного индекса
-    if start_page < total_pages:
-        writer = PdfWriter()
-        for page_num in range(start_page, total_pages):
-            writer.add_page(reader.pages[page_num])
-
-        output_filename = f"{save_dir}/part_remainder_{start_page + 1}-{total_pages}.pdf"
-        with open(output_filename, "wb") as output_pdf:
-            writer.write(output_pdf)
-        print(f"Создан файл с остатком: {output_filename}")
+        for number in range(start, end):
+            writer.add_page(reader.pages[number])
+        with output.open("xb") as stream:
+            writer.write(stream)
+        outputs.append(output)
+    return outputs
 
 
-# --- НАСТРОЙКИ ---
-input_pdf_path = "/home/adeshkin/Desktop/словари/Толковый словарь хакасского языка том 1/Толковый словарь 1 ТОМ.pdf"  # Имя вашего исходного файла
-pages_to_split = [21, 95, 173, 237, 305, 373, 423, 495, 523]  # Список конечных страниц
-save_dir = "/home/adeshkin/Desktop/словари/Толковый словарь хакасского языка том 1/tolk_tom_1_splitted"
-os.makedirs(save_dir, exist_ok=False)
-split_pdf(input_pdf_path, pages_to_split, save_dir)
+def main() -> None:
+    parser = argparse.ArgumentParser(description="Разделить PDF на части в новом каталоге.")
+    parser.add_argument("input", type=Path)
+    parser.add_argument("output_dir", type=Path)
+    mode = parser.add_mutually_exclusive_group(required=True)
+    mode.add_argument("--pages-per-part", type=int)
+    mode.add_argument("--after-pages", type=int, nargs="+", help="Последние страницы частей, счёт с 1")
+    args = parser.parse_args()
+    try:
+        paths = split_pdf(args.input, args.output_dir, pages_per_part=args.pages_per_part, after_pages=args.after_pages)
+    except (OSError, ValueError, PdfReadError) as error:
+        parser.error(str(error))
+    print(*paths, sep="\n")
+
+
+if __name__ == "__main__":
+    main()

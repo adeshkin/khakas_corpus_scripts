@@ -216,3 +216,8 @@ __marimo__/
 /gatitos_review/gatitos_en_ru_kjh_reviewed.csv
 /gatitos_review/gatitos_en_original_ru_google_kjh_yandex - 1.csv
 /gatitos_review/.gatitos_en_ru_kjh_reviewed_manually_reviewed.csv.lock
+
+# Local corpus data and generated outputs
+/data/
+/datasets/
+/coregrammar_dataset/output/

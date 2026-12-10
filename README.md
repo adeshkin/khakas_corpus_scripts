@@ -1,145 +1,66 @@
-# Khakas corpus scripts
+# Хакасские корпуса: сбор и подготовка данных
 
-Набор Python-скриптов для сбора, очистки, подготовки и анализа хакасских и
-хакасско-русских корпусов. Репозиторий объединяет как повторяемые пайплайны,
-так и одноразовые исследовательские утилиты.
-
-> [!IMPORTANT]
-> У многих одноразовых скриптов пути к входным и выходным файлам указаны прямо
-> в коде. Перед запуском найдите такие пути (`/home/...`, `/content/...`) и
-> замените их на локальные. По возможности запускайте команды из корня
-> репозитория — некоторые утилиты используют относительные пути.
+Скрипты для работы с хакасскими текстами и хакасско-русскими парами: скачать данные, проверить таблицы, нормализовать текст и подготовить материал для переводчиков.
 
 ## Быстрый старт
 
-```bash
-python3 -m venv .venv
-source .venv/bin/activate
-python -m pip install -r requirements.txt
-```
-
-Корневой `requirements.txt` содержит общие зависимости, но не является единым
-окружением для всех исторических скриптов. У самостоятельных инструментов могут
-быть дополнительные требования:
-
-- `coregrammar_dataset/requirements.txt` — подготовка Core Grammar;
-- `archive/legacy_scripts/requirements.txt` — архивные скрипты;
-- `yandex_translate_plugin/README.md` — браузерный перевод через Yandex.
-
-Перед первым запуском конкретного файла проверьте его импорты и блок
-`if __name__ == "__main__"` в конце файла.
-
-## Карта репозитория
-
-### Основной рабочий процесс
-
-| Каталог | Назначение |
-| --- | --- |
-| [`collect/`](collect/) | Скачивание корпусов, сбор Common Voice, определение языка, машинный перевод и публикация датасетов в Hugging Face. |
-| [`clean/`](clean/) | Проверка алфавита и символов, нормализация и очистка монолингвальных текстов. |
-| [`prepare/`](prepare/) | Подготовка таблиц и датасетов, разбиение на предложения и части, сбор результатов перевода. |
-| [`merge_tables/`](merge_tables/) | Объединение и сверка CSV, Excel и параллельных текстов. |
-| [`analysis/`](analysis/) | Статистика корпуса и диагностический анализ датасетов. |
-
-Типичный поток данных:
-
-```text
-collect/ → clean/ или nllb_preprocess/ → prepare/ → merge_tables/ → analysis/
-```
-
-Это ориентир, а не единый автоматизированный пайплайн: большинство файлов
-запускаются независимо.
-
-### Самостоятельные пайплайны и наборы данных
-
-| Каталог | Назначение |
-| --- | --- |
-| [`coregrammar_dataset/`](coregrammar_dataset/) | Воспроизводимая подготовка русских предложений для ручного перевода; есть [инструкция](coregrammar_dataset/README.md) и тесты. |
-| [`nllb_preprocess/`](nllb_preprocess/) | Очистка, фильтрация, дедупликация и финализация корпуса в стиле NLLB; см. [описание пайплайна](nllb_preprocess/README.md). |
-| [`gatitos_review/`](gatitos_review/) | Инструменты автоматической и ручной проверки переводов Gatitos. Локальные CSV и словари исключены из Git. |
-| [`smol/`](smol/) | Подготовка и проверка наборов `gatitos`, `smoldoc` и `smolsent`. |
-| [`external_datasets/`](external_datasets/) | Адаптация внешних наборов BOUQuET, WMT24++, Baby-MMLU и связанных экспериментов. |
-| [`alpaca_kjh/`](alpaca_kjh/) | Подготовка русских Alpaca-инструкций к переводу на хакасский. |
-| [`til_corpus/`](til_corpus/) | Загрузка монолингвальной и параллельной частей TIL Corpus. |
-| [`yandex_translate_plugin/`](yandex_translate_plugin/) | Перевод CSV через веб-интерфейс Yandex Translate; см. [инструкцию](yandex_translate_plugin/README.md). |
-
-### Вспомогательные материалы
-
-| Каталог | Назначение |
-| --- | --- |
-| [`pdf/`](pdf/) | Нарезка PDF и переименование файлов. |
-| [`parse_dict/`](parse_dict/) | Промпт для LLM-парсинга статей хакасского толкового словаря. |
-| [`archive/legacy_scripts/`](archive/legacy_scripts/) | Старые версии и завершённые одноразовые скрипты; они сохранены для истории и не считаются поддерживаемыми. |
-
-## Как найти нужный скрипт
-
-- Скачать или опубликовать данные — `collect/`.
-- Проверить символы и очистить текст — `clean/` или полный пайплайн
-  `nllb_preprocess/`.
-- Подготовить новую таблицу к переводу — `prepare/`.
-- Объединить результаты нескольких источников — `merge_tables/`.
-- Посчитать статистику или вручную проверить результат — `analysis/` либо
-  тематический каталог набора данных.
-- Найти старую реализацию — `archive/legacy_scripts/`.
-
-## Запуск самостоятельных инструментов
-
-Core Grammar:
+Из корня репозитория, с Python 3.10+ и uv:
 
 ```bash
-python -m pip install -r coregrammar_dataset/requirements.txt
-python coregrammar_dataset/prepare_coregrammar.py --help
+uv venv
+uv pip install -r requirements.txt -r coregrammar_dataset/requirements.txt
 ```
 
-Перевод CSV через Yandex:
+Все команды ниже запускаются из корня репозитория. Примеры используют локальный каталог data/; входные данные в Git не хранятся.
+
+## Три основных сценария
+
+**1. Скачать и проверить данные с Hugging Face.** Первая команда скачивает все доступные датасеты указанного автора. Вторая рекурсивно проверяет Parquet и показывает по одной случайной строке из непустых файлов.
 
 ```bash
-python yandex_translate_plugin/yandex_translate_csv_ru_kjh.py --help
+.venv/bin/python collect/download_all_hf_datasets.py --author adeshkin --output-dir data/hf
+.venv/bin/python collect/check_parquet_files.py data/hf
 ```
 
-Выбор русских переводов для Gatitos:
+Для приватных датасетов настройте авторизацию Hugging Face или передайте токен через переменную окружения HF_TOKEN. Не добавляйте токен в Git.
+
+**2. Нормализовать текст в CSV.** Укажите входной файл, новый выходной файл и названия столбцов. Например, для параллельного корпуса со столбцами kjh и ru:
 
 ```bash
-python smol/gatitos/select_russian_translations.py --help
+.venv/bin/python nllb_preprocess/normalize_csv.py data/input.csv data/normalized.csv --columns kjh ru
 ```
 
-Остальные скрипты в основном не имеют общего CLI. Их параметры, пути и
-вызываемые функции задаются в самих файлах.
+Вход: CSV в UTF-8 с заголовком и запятой-разделителем. Команда нормализует Unicode и пунктуацию в выбранных столбцах, остальные значения оставляет как есть. Входной файл не меняется, существующий выходной файл не перезаписывается. Это только нормализация, без фильтрации и дедупликации. Остальные этапы описаны в [NLLB](nllb_preprocess/README.md).
+
+**3. Подготовить русские предложения для перевода на хакасский.** Core Grammar собирает очередь предложений и сохраняет CSV, JSONL и отчёт по квотам:
+
+```bash
+.venv/bin/python coregrammar_dataset/prepare_coregrammar.py --total 1000 --seed 42 --output data/coregrammar_1000
+```
+
+Для первого запуска нужны источники или локальный кэш. Форматы, офлайн-режим и отчёты описаны в [инструкции Core Grammar](coregrammar_dataset/README.md).
+
+## Другие задачи
+
+- [SMOL](smol/) и [проверка Gatitos](gatitos_review/) — подготовка и проверка переводов конкретных наборов.
+- [Обработка таблиц](merge_tables/), [подготовка данных](prepare/), [очистка](clean/) и [статистика](analysis/) — отдельные рабочие утилиты. У части из них пути задаются в файле; проверьте их перед запуском. Это не единый автоматический пайплайн.
+- [Источники и инструменты](collect/) — загрузка и публикация датасетов, Common Voice; [TIL Corpus](til_corpus/) и [внешние наборы](external_datasets/) вынесены отдельно.
+- [Разбиение PDF](pdf/split_pdf.py), [выгрузка текстов из CSV](merge_tables/export_text_column.py) и [частоты хакасских букв](analysis/count_khakas_characters.py) работают с файлами, указанными при запуске.
+- Для одного сплита Hugging Face используйте [выгрузку в CSV](collect/export_hf_split_to_csv.py). [Публикация CSV](collect/publish_csv_to_hf.py) и [добавление новых строк к корпусу](collect/append_parallel_corpus_to_hf.py) требуют явного флага --push. Без него команды проверяют вход, но не публикуют.
+
+Примеры утилит:
+
+```bash
+.venv/bin/python pdf/split_pdf.py data/book.pdf data/book-parts --pages-per-part 5
+.venv/bin/python merge_tables/export_text_column.py data/input.csv data/khakas.txt --column kjh --min-words 3
+.venv/bin/python analysis/count_khakas_characters.py data/khakas.txt
+```
 
 ## Проверки
 
-Тесты воспроизводимого пайплайна Core Grammar не требуют сети:
-
 ```bash
-python -m unittest discover -s coregrammar_dataset/tests -v
+.venv/bin/python -m unittest discover -s tests -v
+.venv/bin/python -m unittest discover -s coregrammar_dataset/tests -v
 ```
 
-Для быстрой проверки синтаксиса всех актуальных Python-файлов:
-
-```bash
-python -m compileall \
-  alpaca_kjh analysis clean collect coregrammar_dataset external_datasets \
-  gatitos_review merge_tables nllb_preprocess pdf prepare smol til_corpus \
-  yandex_translate_plugin
-```
-
-## Правила для новых файлов
-
-1. Кладите скрипт в каталог этапа обработки или конкретного датасета, а не в
-   корень репозитория.
-2. Входные данные и крупные результаты храните вне Git; добавляйте локальные
-   пути в `.gitignore`.
-3. Для повторяемого инструмента используйте аргументы командной строки вместо
-   захардкоженных путей и добавляйте короткий README в его каталог.
-4. Устаревшие версии переносите в `archive/legacy_scripts/`, не смешивая их с
-   рабочими файлами.
-
-## Секреты и локальные данные
-
-Файл `.env`, виртуальные окружения, IDE-настройки, кэши и локальные таблицы
-Gatitos исключены через `.gitignore`. Не добавляйте в репозиторий API-ключи,
-токены Hugging Face и персональные выгрузки.
-
-## Лицензия
-
-См. [`LICENSE`](LICENSE).
+Оба набора тестов работают без сети. Лицензия: [LICENSE](LICENSE).

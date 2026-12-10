@@ -10,3 +10,7 @@ beautifulsoup4
 razdel
 sacremoses
 scikit-learn
+
+datasketch
+pyarrow
+tqdm
