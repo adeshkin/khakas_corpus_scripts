@@ -30,7 +30,6 @@ uv pip install -r requirements.txt
 
 | Задача | Где искать |
 | --- | --- |
-| Собрать русские предложения для перевода на хакасский | [Core Grammar](coregrammar_dataset/README.md) |
 | Собрать хакасские предложения для озвучки | [Common Voice](cv-write-text/README.md) |
 | Нормализовать и подготовить корпуса для обучения | [NLLB](nllb_preprocess/README.md) |
 | Перевести CSV с русского на хакасский через браузер | [Яндекс Переводчик](yandex_translate_plugin/README.md) |
@@ -39,6 +38,8 @@ uv pip install -r requirements.txt
 | Обработать таблицы и тексты, собрать статистику | [merge_tables](merge_tables/), [prepare](prepare/), [clean](clean/), [analysis](analysis/) |
 
 У части отдельных утилит пути заданы в коде. Проверьте их перед запуском.
+
+Скрипты сборки очереди Core Grammar и её тесты удалены из репозитория.
 
 ## TODO
 
@@ -50,4 +51,4 @@ uv pip install -r requirements.txt
 .venv/bin/python -m unittest discover -s tests
 ```
 
-Команды для тестов Core Grammar и Common Voice приведены в их README. [Лицензия](LICENSE).
+Команда для тестов Common Voice приведена в [README раздела](cv-write-text/README.md). [Лицензия](LICENSE).
