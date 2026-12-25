@@ -44,18 +44,10 @@ class FilteringTests(unittest.TestCase):
         self.assertIsNone(result.rejection_reason)
         self.assertIn("dialogue_ellipsis", result.candidate.construction_labels)
 
-    def test_common_voice_officialese_is_rejected(self) -> None:
-        result = evaluate_candidate(
-            candidate("Организация Объединенных Наций приняла важное решение.", "common_voice"),
-            self.config,
-        )
-        self.assertEqual(result.rejection_reason, "blocked_register")
-
-    def test_rejects_lists_poetry_and_common_voice_speech_register(self) -> None:
+    def test_rejects_lists_and_multiline_text(self) -> None:
         cases = (
             ("1. Сначала откройте дверь и войдите внутрь.", "tatoeba", "list_item"),
             ("Первая строка тихо звучит.\nВторая строка ей отвечает.", "tatoeba", "line_break"),
-            ("Уважаемые депутаты, господин председатель открыл заседание.", "common_voice", "blocked_register"),
         )
         for text, source, expected in cases:
             with self.subTest(text=text):

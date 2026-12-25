@@ -31,13 +31,6 @@ filters:
   max_tokens: 18
   dialogue_min_tokens: 2
   cyrillic_ratio: 0.80
-  blocked_terms:
-    - организация объединенных наций
-    - совет безопасности
-    - генеральная ассамблея
-    - настоящее постановление
-    - в соответствии с законодательством
-    - уполномоченный орган
 
 selection:
   oversample_factor: 3

@@ -26,7 +26,6 @@ def _fingerprint(source: str, config: AppConfig) -> str:
             "max_tokens": config.max_tokens,
             "dialogue_min_tokens": config.dialogue_min_tokens,
             "cyrillic_ratio": config.cyrillic_ratio,
-            "blocked_terms": config.blocked_terms,
         },
     }
     return hashlib.sha256(json.dumps(payload, sort_keys=True, ensure_ascii=False).encode()).hexdigest()[:16]

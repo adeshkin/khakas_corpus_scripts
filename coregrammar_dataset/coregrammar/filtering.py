@@ -17,12 +17,6 @@ TERMINAL_PUNCT_RE = re.compile(r"[.!?…]+$")
 PUNCT_RE = re.compile(r"[^\w\s-]", re.UNICODE)
 REPEATED_RE = re.compile(r"([^\W\d_])\1{4,}", re.IGNORECASE)
 LIST_RE = re.compile(r"^\s*(?:[-*•‣]|\d{1,3}[.)])\s+")
-COMMON_VOICE_REGISTER_RE = re.compile(
-    r"\b(?:уважаем(?:ый|ая|ые)|господин\s+председатель|товарищи|"
-    r"пленарное\s+заседание|федеральн(?:ый|ого)\s+закон|настоящая\s+статья)\b",
-    re.IGNORECASE,
-)
-
 
 @dataclass(frozen=True, slots=True)
 class FilterResult:
@@ -64,11 +58,6 @@ def evaluate_candidate(candidate: Candidate, config: AppConfig) -> FilterResult:
         return FilterResult(updated, "control_character")
     if _cyrillic_ratio(text) < config.cyrillic_ratio:
         return FilterResult(updated, "not_russian")
-    lowered = text.casefold().replace("ё", "е")
-    if any(term.casefold().replace("ё", "е") in lowered for term in config.blocked_terms):
-        return FilterResult(updated, "blocked_register")
-    if candidate.source == "common_voice" and COMMON_VOICE_REGISTER_RE.search(text):
-        return FilterResult(updated, "blocked_register")
     if REPEATED_RE.search(text):
         return FilterResult(updated, "probable_typo")
 

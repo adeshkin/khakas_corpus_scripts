@@ -33,7 +33,6 @@ class AppConfig:
     reserve_percentage: float = 20.0
     oversample_factor: float = 3.0
     max_rejected_rows: int = 100_000
-    blocked_terms: tuple[str, ...] = ()
     blocklist_datasets: tuple[dict[str, Any], ...] = ()
 
     @property
@@ -116,6 +115,5 @@ def load_config(path: Path | str | None = None) -> AppConfig:
         reserve_percentage=float(output.get("reserve_percentage", 20)),
         oversample_factor=float(data.get("selection", {}).get("oversample_factor", 3)),
         max_rejected_rows=int(output.get("max_rejected_rows", 100_000)),
-        blocked_terms=tuple(filters.get("blocked_terms", ())),
         blocklist_datasets=tuple(data.get("blocklists", ())),
     )
